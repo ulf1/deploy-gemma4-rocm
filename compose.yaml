@@ -1,0 +1,91 @@
+services:
+
+  gemma4:
+    container_name: gemma4
+
+    build:
+      context: .
+      dockerfile: Containerfile
+
+    restart: unless-stopped
+
+    devices:
+      - /dev/kfd:/dev/kfd
+      # ROCr opens the render node of EVERY GPU listed in the KFD topology, so the
+      # iGPU node must be present too, otherwise hsa_init fails with
+      # HSA_STATUS_ERROR_OUT_OF_RESOURCES. Only the RX 9070 XT is used: that is
+      # enforced by ROCR_VISIBLE_DEVICES below, not by hiding device nodes.
+      - ${GPU_RENDER_NODE}:${GPU_RENDER_NODE}
+      - ${IGPU_RENDER_NODE}:${IGPU_RENDER_NODE}
+
+    group_add:
+      - "${VIDEO_GID}"
+      - "${RENDER_GID}"
+
+    security_opt:
+      - seccomp=unconfined
+      - label=disable
+
+    ipc: host
+
+    shm_size: 8gb
+
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      stack:
+        soft: 67108864
+        hard: 67108864
+
+    environment:
+      - ROCM_PATH=/opt/rocm
+      # expose only the RX 9070 XT (gfx1201) to ROCm, selected by UUID, not by index
+      - ROCR_VISIBLE_DEVICES=${GPU_UUID}
+      - HIP_VISIBLE_DEVICES=0
+      - HF_HOME=/cache/huggingface
+      - HUGGINGFACE_HUB_CACHE=/cache/huggingface/hub
+
+    volumes:
+      - ./models:/models:Z
+      - ./cache:/cache:Z
+
+    ports:
+      # 50001 = bienenelfe, 50002 = bienenelfe-mini
+      - "50003:8080"
+
+    command:
+      # Google's official QAT Q4_0 GGUF (6.98 GB), Gemma 4 12B "unified"
+      - "-hf"
+      - "google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0"
+      # text only: do not download/load the multimodal projector
+      - "--no-mmproj"
+      - "--host"
+      - "0.0.0.0"
+      - "--port"
+      - "8080"
+      # pin llama.cpp to the RX 9070 XT; with ROCR_VISIBLE_DEVICES it is the only
+      # ROCm device anyway, this fails loudly if that ever changes
+      - "--device"
+      - "ROCm0"
+      # no --n-gpu-layers: llama.cpp --fit (default on) places all 48 layers on
+      # the GPU when weights + KV cache fit, and spills to RAM only if VRAM is short
+      # (e.g. another model already loaded on the card at container start)
+      - "--ctx-size"
+      - "131072"
+      # only one parallel request
+      - "--parallel"
+      - "1"
+      # sampling recommended by the Gemma 4 model card
+      - "--temp"
+      - "1.0"
+      - "--top-p"
+      - "0.95"
+      - "--top-k"
+      - "64"
+      - "--jinja"
+
+    deploy:
+      resources:
+        limits:
+          memory: 32G
