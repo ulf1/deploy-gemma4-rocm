@@ -15,7 +15,7 @@ Adjustments
 * Sampling (model card): `temperature=1.0`, `top_p=0.95`, `top_k=64`
 * Thinking: on by default (llama.cpp `--reasoning auto` detects it from the template, output in
   `reasoning_content`); disable per request with `"chat_template_kwargs": {"enable_thinking": false}`
-* Port: `50003` (50001/50002 are used by the Bienenelfe deployments)
+* Port: `50001` 
 
 Why the 12B: the 26B-A4B MoE (14.4 GB) and 31B dense (~19 GB) do not fit
 into 16 GB VRAM with a large context and would spill to RAM; the 12B runs
@@ -83,8 +83,8 @@ podman exec -it gemma4 bash
 
 Check if it works:
 
-* Open http://localhost:50003
-* Run `curl http://localhost:50003/health`
+* Open http://localhost:50001
+* Run `curl http://localhost:50001/health`
 * Watch `watch -n 1 amd-smi monitor` or run `btop`
 
 `--fit` sizes the placement from the VRAM free at container start: if another
@@ -99,7 +99,7 @@ Measured (thinking off, nothing else on the GPU): ~330 tok/s prompt eval,
 reserve enough `max_tokens` (the prime question below used ~1400 tokens).
 
 ```bash
-curl -s http://localhost:50003/v1/chat/completions -H 'Content-Type: application/json' -d '{
+curl -s http://localhost:50001/v1/chat/completions -H 'Content-Type: application/json' -d '{
   "messages": [{"role": "user", "content": "Erkläre in drei Sätzen, was Quantization-Aware Training ist."}],
   "chat_template_kwargs": {"enable_thinking": false},
   "max_tokens": 256
@@ -109,7 +109,7 @@ curl -s http://localhost:50003/v1/chat/completions -H 'Content-Type: application
 With thinking (default):
 
 ```bash
-curl -s http://localhost:50003/v1/chat/completions -H 'Content-Type: application/json' -d '{
+curl -s http://localhost:50001/v1/chat/completions -H 'Content-Type: application/json' -d '{
   "messages": [{"role": "user", "content": "Wie viele Primzahlen liegen zwischen 100 und 150?"}],
   "max_tokens": 2048
 }' | jq -r '.choices[0].message | "reasoning: \(.reasoning_content // "" | .[:300])\nanswer: \(.content)"'

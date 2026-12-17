@@ -51,8 +51,7 @@ services:
       - ./cache:/cache:Z
 
     ports:
-      # 50001 = bienenelfe, 50002 = bienenelfe-mini
-      - "50003:8080"
+      - "50001:8080"
 
     command:
       # Google's official QAT Q4_0 GGUF (6.98 GB), Gemma 4 12B "unified"
