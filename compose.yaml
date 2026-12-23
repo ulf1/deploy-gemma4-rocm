@@ -57,8 +57,8 @@ services:
       # Google's official QAT Q4_0 GGUF (6.98 GB), Gemma 4 12B "unified"
       - "-hf"
       - "google/gemma-4-12B-it-qat-q4_0-gguf:Q4_0"
-      # text only: do not download/load the multimodal projector
-      - "--no-mmproj"
+      # multimodal projector (mmproj) is auto-downloaded and loaded with -hf (to disable, use "--no-mmproj")
+      - "--mmproj-auto"
       - "--host"
       - "0.0.0.0"
       - "--port"

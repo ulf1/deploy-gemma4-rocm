@@ -11,7 +11,7 @@ Adjustments
 * Format: GGUF
 * Quantization: `Q4_0` with Quantization-Aware Training (QAT) by Google: near-bf16 quality at 4 bit
 * Model size: ~7 GB, fits fully into VRAM together with a 131072-token KV cache
-* Modalities: text only (`--no-mmproj`); the model itself also accepts image and audio
+* Modalities: text + image/audio input via the multimodal projector (mmproj), auto-downloaded by `-hf`
 * Sampling (model card): `temperature=1.0`, `top_p=0.95`, `top_k=64`
 * Thinking: on by default (llama.cpp `--reasoning auto` detects it from the template, output in
   `reasoning_content`); disable per request with `"chat_template_kwargs": {"enable_thinking": false}`
