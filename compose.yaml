@@ -71,7 +71,7 @@ services:
       # the GPU when weights + KV cache fit, and spills to RAM only if VRAM is short
       # (e.g. another model already loaded on the card at container start)
       - "--ctx-size"
-      - "32768"
+      - "131072"
       - "--n-predict"
       - "8192"
       # only one parallel request
